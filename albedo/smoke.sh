@@ -52,9 +52,15 @@ for url in (base + "/server", "http://127.0.0.1:4317/api/server"):
         assert error.code == 401, error.code
     else:
         raise AssertionError("unauthenticated api access succeeded")
+# exercise the same browser cookie the deployment proxy uses.
+key = (home / "web-key").read_text().strip()
+web = urllib.request.Request("http://127.0.0.1:4317/api/server", headers={"Cookie": "albedo_web=" + key})
+with urllib.request.urlopen(web, timeout=5) as response:
+    assert response.status == 200
+    assert isinstance(json.load(response), dict)
 # configure an offline fixture through the public api; never call a real model.
 headers = {"Authorization": "Bearer " + record["token"], "Content-Type": "application/json"}
-settings = base + "/settings?group=providers"
+settings = base + "/settings/providers"
 with urllib.request.urlopen(urllib.request.Request(settings, headers=headers), timeout=5) as response:
     etag = response.headers["ETag"]
 profile = {"extension": "openai", "endpoint": "http://127.0.0.1:9/v1", "model": "fixture-model", "protocol": "responses", "api_key": "fixture-key"}

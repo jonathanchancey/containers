@@ -24,7 +24,7 @@ images contain no provider credentials or deployment-specific personality.
 - `/home/albedo` is also the workspace. mount instructions at
   `/home/albedo/AGENTS.md` if needed. retain the whole home, including `.albedo`,
   rather than only its sqlite database.
-- the web listener is loopback-only on 4317; the authenticated daemon is on 4318.
+- the web listener requires browser sign-in even on loopback (4317); the authenticated daemon is on 4318.
   use kubectl port-forward for the web client in kubernetes. no network listener
   is published by default. `/bin/albedo-healthcheck` checks both services.
 - `albedo web --local --no-open` retrieves the private browser sign-in link.
