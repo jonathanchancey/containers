@@ -2,7 +2,7 @@
   description = "bastille's albedo container";
 
   inputs = {
-    albedo.url = "git+https://tangled.org/okami.mom/albedo?rev=a65e5babc2b9fade663826a5034e9e4728426f89";
+    albedo.url = "git+https://tangled.org/okami.mom/albedo?rev=39e7b60d071139c5a4dcf6b27e62650495252e63";
     nixpkgs.follows = "albedo/nixpkgs";
   };
 
@@ -26,7 +26,7 @@
         # each home must belong to only one container; retain locks and sign-in keys.
         ${pkgs.coreutils}/bin/rm -f "$ALBEDO_HOME/daemon.json" "$ALBEDO_HOME/web.json"
         # --serve stays in the foreground without logging the sign-in key.
-        exec ${package}/bin/albedo web --serve --local --no-open
+        exec ${package}/bin/albedo web --serve --local --no-auth=false --no-open
       '';
     in
     {
