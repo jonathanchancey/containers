@@ -15,12 +15,16 @@ fi
 packaging=$(git ls-tree HEAD albedo .github/workflows/albedo.yaml | sha256sum | cut -d' ' -f1)
 previous=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 \
   --json tagName,isDraft --jq '[.[] | select(.isDraft | not) | select(.tagName | startswith("albedo-"))][0].tagName // empty')
-if [[ -n "$previous" && "${FORCE_RELEASE:-false}" != true ]]; then
-  gh release download "$previous" --repo "$GITHUB_REPOSITORY" \
-    --pattern release.json --output "$RUNNER_TEMP/previous-release.json"
-  if jq -e --arg revision "$revision" --arg packaging "$packaging" \
+previous_metadata=
+if [[ -n "$previous" ]]; then
+  previous_metadata="$RUNNER_TEMP/previous-release.json"
+  if ! gh release download "$previous" --repo "$GITHUB_REPOSITORY" \
+    --pattern release.json --output "$previous_metadata"; then
+    [[ "${FORCE_RELEASE:-false}" == true ]] || exit 1
+    previous_metadata=
+  elif [[ "${FORCE_RELEASE:-false}" != true ]] && jq -e --arg revision "$revision" --arg packaging "$packaging" \
     '.upstream_revision == $revision and .packaging_hash == $packaging' \
-    "$RUNNER_TEMP/previous-release.json" >/dev/null; then
+    "$previous_metadata" >/dev/null; then
     echo 'upstream and packaging unchanged; skipping release'
     echo 'publish=false' >> "$GITHUB_OUTPUT"
     exit 0
@@ -36,4 +40,6 @@ jq -n --arg tag "$tag" --arg revision "$revision" --arg packaging "$packaging" \
   --arg commit "$GITHUB_SHA" \
   '{tag: $tag, upstream_revision: $revision, packaging_hash: $packaging, packaging_revision: $commit,
     image: ("ghcr.io/jonathanchancey/albedo:" + $tag)}' > "$RUNNER_TEMP/release.json"
+python3 albedo/release-notes.py "$upstream" "$GITHUB_REPOSITORY" \
+  "$RUNNER_TEMP/release.json" ${previous_metadata:+"$previous_metadata"} > "$RUNNER_TEMP/release-notes.md"
 echo 'publish=true' >> "$GITHUB_OUTPUT"
