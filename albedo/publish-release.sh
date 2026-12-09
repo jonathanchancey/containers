@@ -15,8 +15,6 @@ nix run ./albedo#skopeo -- --insecure-policy copy --format oci --authfile "$auth
 jq --arg digest "$(cat "$RUNNER_TEMP/image-digest")" '. + {digest: $digest}' \
   "$metadata" > "$RUNNER_TEMP/release-with-digest.json"
 mv "$RUNNER_TEMP/release-with-digest.json" "$metadata"
-jq -r '"daily albedo image\n\n- image: `\(.image)@\(.digest)`\n- upstream commit: `\(.upstream_revision)`\n- packaging commit: `\(.packaging_revision)`\n\nthe attached lockfile records the exact build inputs. back up the persistent home before upgrading."' \
-  "$metadata" > "$RUNNER_TEMP/release-notes.md"
 gh release create "albedo-$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
   --prerelease --title "albedo $tag" --notes-file "$RUNNER_TEMP/release-notes.md" \
   albedo/flake.lock "$metadata"
